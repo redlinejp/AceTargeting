@@ -38,7 +38,9 @@ namespace AceTargeting
                 if(button.name=="FlightviewTab")flight=button;
                 if(button.MenuPrefab && button.MenuPrefab.GetComponent<HUDSettings>())reference=button;
             }
-            if(!reference)return;
+            // The HUD installs its tab first. If the link or its tab is
+            // unavailable, preserve the standalone route.
+            if(!reference || (flight && FlightviewLink.HasControls && FlightviewLink.DrivesInput))return;
             var tabs=(RectTransform)reference.transform.parent;
             template=new GameObject("AceTargeting template");
             template.SetActive(false);

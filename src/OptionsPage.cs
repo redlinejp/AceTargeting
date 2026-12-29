@@ -49,6 +49,8 @@ namespace AceTargeting
         {
             Paint(sheet,Field,true);
             Label(sheet,back==null?"AceTargeting":"Flightview    /    AceTargeting",28,17,940,55,32);
+            Button controls=null;
+            controls=Action("Controls",back==null?1371:1158,20,201,50,()=>FlightviewLink.Controls(sheet,Face,controls),true);
             if(back!=null)
                 Action("Back from targeting",1371,20,201,50,()=>back(!targetingDraft.Same(targetingSettings.Current)))
                     .GetComponentInChildren<TMP_Text>().text="HUD layout";
