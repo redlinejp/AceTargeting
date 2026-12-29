@@ -4,6 +4,22 @@
 
 AceTargeting changes how you designate and cycle targets in Nuclear Option. It works with the stock HUD or with Flightview 0.4.6. Nuclear Option controls detection, guidance, ammunition and actual weapon release.
 
+## Screenshots
+
+Offline previews of the 0.4.6 menus using substitute lettering and simulated controllers. In-game fonts may differ. [Jump to installation](#install-or-upgrade).
+
+**Standalone settings**
+
+Choose when to cycle to a contact behind you and whether to favor attackers. Set multi-lock for your next aircraft.
+
+[![Standalone AceTargeting settings with Adaptive off-screen contacts and Prefer attackers enabled](screenshots/targeting-settings.png)](screenshots/targeting-settings.png)
+
+**Controls in Flightview**
+
+Bind the same action to a keyboard, an Xbox shoulder button and a joystick button. Each slot works independently.
+
+[![The AceTargeting tab in Flightview showing one keyboard shortcut and two controller buttons for Select next target](screenshots/controller-bindings.png)](screenshots/controller-bindings.png)
+
 ## Install or upgrade
 
 1. Quit Nuclear Option and the mod manager. Open the game folder using **Steam → Nuclear Option → Manage → Browse local files**.
