@@ -15,18 +15,11 @@ namespace AceTargeting
         private static GameObject template;
         internal static bool Active { get {return current && current.isActiveAndEnabled;} }
         [SerializeField] internal TMP_FontAsset Face;
-        private RectTransform sheet;
+        private MenuSection panel;
         private TargetChoices targetingDraft;
         private ITargetingSettings targetingSettings;
         private readonly Button[] targetChoice=new Button[9];
-        private Button saveTargeting,revertTargeting,resetTargeting;
-        private TMP_Text targetingStatus,offscreenHelp;
-        private const float PageHeight=974;
-        private static readonly Color Field=new Color(.055f,.093f,.126f,1);
-        private static readonly Color Bar=new Color(.127f,.197f,.254f,1);
-        private static readonly Color Cloth=new Color(.09f,.141f,.18f,1);
-        private static readonly Color Accent=new Color(.52f,.88f,1,1);
-        private static readonly Color Subtle=new Color(.72f,.82f,.89f,1);
+        private TMP_Text offscreenHelp;
 
         internal static void AddTab(SettingsMenu __instance)
         {
@@ -40,7 +33,7 @@ namespace AceTargeting
             }
             // The HUD installs its tab first. If the link or its tab is
             // unavailable, preserve the standalone route.
-            if(!reference || (flight && FlightviewLink.HasControls && FlightviewLink.DrivesInput))return;
+            if(!reference || (flight && FlightviewLink.HasControls && FlightviewLink.Linked))return;
             var tabs=(RectTransform)reference.transform.parent;
             template=new GameObject("AceTargeting template");
             template.SetActive(false);
@@ -80,38 +73,44 @@ namespace AceTargeting
             if(template)Object.Destroy(template);
             tab=null;template=null;current=null;
         }
-        private Action<bool> back;
-        internal static void Embed(RectTransform panel,TMP_FontAsset font,Action<bool> returnToHud)
+        internal static void Register(object host)
         {
-            if(!panel || TargetingPlugin.Options==null || returnToHud==null)throw new InvalidOperationException("Targeting menu unavailable.");
-            var page=panel.gameObject.AddComponent<TargetMenu>();
-            page.sheet=panel;
+            OptionsHub.Register(host,(root,font,callbacks)=>{
+                var page=root.gameObject.AddComponent<TargetMenu>();
+                page.Attach(new MenuSection(root,font,callbacks));
+            },TargetingPlugin.Shortcuts);
+        }
+        private void Attach(MenuSection section)
+        {
+            panel=section;
+            targetingSettings=TargetingPlugin.Options;
+            targetingDraft=targetingSettings.Current;
+            panel.Bind(()=>!targetingDraft.Same(targetingSettings.Current),
+                ()=>targetingSettings.Save(targetingDraft),()=>targetingDraft=targetingSettings.Current,
+                ()=>targetingDraft=TargetChoices.Defaults,SyncTargetChoices);
+            BuildTargetSheet();
+        }
+        // A pre-hub version of Flightview supplies a complete page and a
+        // return callback. Use the same controls and editing session inside it.
+        internal static void Embed(RectTransform parent,TMP_FontAsset font,Action<bool> back)
+        {
+            if(!parent || TargetingPlugin.Options==null || back==null)throw new InvalidOperationException("Targeting menu unavailable.");
+            var page=parent.gameObject.AddComponent<TargetMenu>();
             page.Face=font;
-            page.back=returnToHud;
-            page.targetingSettings=TargetingPlugin.Options;
-            page.targetingDraft=page.targetingSettings.Current;
-            page.BuildTargetSheet();
-            page.SyncTargetChoices();
+            var hub=page.Open();
+            MenuKit.Button(hub.transform,font,"Back from targeting","HUD layout",1300,15,270,61,()=>back(hub.Pending));
         }
         private void Start()
         {
-            if(sheet)return;
-            targetingSettings=TargetingPlugin.Options;
-            if(targetingSettings==null)return;
-            targetingDraft=targetingSettings.Current;
-            sheet=RectNode(transform,"AceTargeting settings",0,0,1600,PageHeight);
-            sheet.pivot=sheet.anchorMin=sheet.anchorMax=new Vector2(.5f,.5f);
-            sheet.anchoredPosition=Vector2.zero;
-            BuildTargetSheet();
-            SyncTargetChoices();
-            OnRectTransformDimensionsChange();
+            if(panel==null && TargetingPlugin.Options!=null)Open();
         }
-        private void OnRectTransformDimensionsChange()
+        private OptionsHub Open()
         {
-            if(!sheet || back!=null)return;
-            var bounds=((RectTransform)transform).rect;
-            float scale=Mathf.Min(bounds.width/1600,bounds.height/PageHeight);
-            if(scale>0)sheet.localScale=new Vector3(scale,scale,1);
+            var hub=OptionsHub.Create((RectTransform)transform,Face,"AceTargeting");
+            Attach(hub.Add("Targeting"));
+            hub.Controls(TargetingPlugin.Shortcuts);
+            hub.Finish();
+            return hub;
         }
     }
 }

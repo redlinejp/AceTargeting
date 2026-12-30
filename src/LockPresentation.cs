@@ -8,7 +8,7 @@ namespace AceTargeting
         // assignments. Being temporarily unable to shoot is not lock loss.
         internal bool ShowSelected(WeaponManager manager, Unit unit, bool selected)
         {
-            if (!selected || !Enabled || !Guided || !acquisitionRequested ||
+            if (!selected || !Multi || !acquisitionRequested ||
                 NativeMapActive || DynamicMap.mapMaximized || !owner || owner.disabled ||
                 owner.weaponManager != manager || !manager || manager.currentWeaponStation != station)
                 return selected;

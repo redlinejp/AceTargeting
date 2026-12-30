@@ -1,3 +1,4 @@
+using System.IO;
 using BepInEx.Configuration;
 using UnityEngine;
 
@@ -18,20 +19,28 @@ namespace AceTargeting
         }
         private static bool Continuous(int i){return false;}
 
-        // Read only the old Flightview settings for these two actions. Do not
-        // change its config. Saved AceTargeting entries take precedence on load.
-        internal static Shortcut FromFlightview(ConfigFile config,int i)
+        // Retired HUD commands are orphaned entries in BepInEx. Import the
+        // two rows from disk without registering bindings in the HUD again.
+        internal static Shortcut[] FromFlightview(string root)
         {
-            var seed=new Shortcut{Keyboard=Default(i)};
-            if(config==null)return seed;
-            ConfigEntry<KeyboardShortcut> key;
-            if(config.TryGetEntry("Controls",Names[i],out key))seed.Keyboard=key.Value;
-            for(int slot=1;slot<=2;slot++){
-                ConfigEntry<string> entry;
-                if(config.TryGetEntry(slot==1?Primary:Secondary,Names[i],out entry))
-                    seed.SetDevice(slot,ControllerButton.Read(entry.Value));
+            var path=Path.Combine(root,"local.flightview.cfg");
+            if(!File.Exists(path))return null;
+            var rows=new Shortcut[Count];
+            for(int i=0;i<Count;i++)rows[i].Keyboard=Default(i);
+            string section=null;
+            foreach(string raw in File.ReadLines(path)){
+                var line=raw.Trim();
+                if(line.StartsWith("[")){section=line;continue;}
+                if(section!="[Controls]" && section!="["+Primary+"]" && section!="["+Secondary+"]")continue;
+                int p=line.IndexOf('=');
+                if(p<1 || line[0]=='#')continue;
+                int i=System.Array.IndexOf(Names,line.Substring(0,p).Trim());
+                if(i<0)continue;
+                var value=line.Substring(p+1).Trim();
+                if(section=="[Controls]")rows[i].Keyboard=KeyboardShortcut.Deserialize(value);
+                else rows[i].SetDevice(section=="["+Primary+"]"?1:2,ControllerButton.Read(value));
             }
-            return seed;
+            return rows;
         }
     }
 }

@@ -5,20 +5,21 @@ using UnityEngine;
 
 namespace AceTargeting
 {
-    // Game-owned contacts, independent of any HUD plugin.
+    // Sensor and unit facts shared by the display and the optional selector.
     internal sealed partial class ArcadeTargeting
     {
         internal static Unit Selected(Aircraft plane)
         {
-            var weapons=plane.weaponManager;
-            if(!weapons)return null;
-            var targets=weapons.GetTargetList();
-            return targets!=null && targets.Count>0?targets[0]:null;
+            var weapons = plane.weaponManager;
+            if (!weapons) return null;
+            var list = weapons.GetTargetList();
+            return list != null && list.Count > 0 ? list[0] : null;
         }
 
         internal static bool IsMissileWeapon(WeaponInfo weapon)
         {
-            return weapon && (weapon.missile || weapon.name=="info_missile_ufo" || weapon.laserGuided);
+            // Nuclear Option also uses Missile for bombs, artillery and unguided rockets.
+            return weapon && (weapon.missile || weapon.name == "info_missile_ufo" || weapon.laserGuided);
         }
 
         internal static bool HasBombGuidance(WeaponInfo info)

@@ -6,14 +6,14 @@ using UnityEngine;
 
 [assembly: AssemblyTitle("AceTargeting")]
 [assembly: AssemblyProduct("AceTargeting")]
-[assembly: AssemblyDescription("Nuclear Option target selection and guided store assignments")]
-[assembly: AssemblyVersion("0.4.6.0")]
-[assembly: AssemblyFileVersion("0.4.6.0")]
-[assembly: AssemblyInformationalVersion("0.4.6")]
+[assembly: AssemblyDescription("Multi-lock for supported Nuclear Option missiles")]
+[assembly: AssemblyVersion("0.5.5.0")]
+[assembly: AssemblyFileVersion("0.5.5.0")]
+[assembly: AssemblyInformationalVersion("0.5.5")]
 
 namespace AceTargeting
 {
-    [BepInPlugin(Id,"AceTargeting","0.4.6")]
+    [BepInPlugin(Id,"AceTargeting","0.5.5")]
     [BepInDependency("local.flightview",BepInDependency.DependencyFlags.SoftDependency)]
     [BepInIncompatibility("local.flightview.targeting")]
     public sealed class TargetingPlugin : BaseUnityPlugin
@@ -31,10 +31,12 @@ namespace AceTargeting
                 var file=Config;
                 var initial=PortableSettings.Read(file.ConfigFilePath,Paths.ConfigPath);
                 Options=new TargetSettings(file,Apply,initial);
-                var previous=ControlPeers.Active(ControlPeers.Hud);
-                Shortcuts=new FlightShortcuts(file,i=>FlightShortcuts.FromFlightview(previous,i)){
+                Shortcut[] previous=null;
+                try{previous=FlightShortcuts.FromFlightview(Paths.ConfigPath);}
+                catch(Exception error){Logger.LogWarning("Could not import old Flightview controls. "+error.Message);}
+                Shortcuts=new FlightShortcuts(file,previous==null?null:new Func<int,Shortcut>(i=>previous[i])){
                     Reserved=(key,button)=>ControlPeers.Find(file,key,button),
-                    Hint=i=>Options!=null && Options.Current.Enabled?FlightShortcuts.Also[i]:"Assisted mode only"
+                    Hint=i=>Options!=null && Options.Current.Enabled?FlightShortcuts.Also[i]:"Nuclear Option selected"
                 };
                 // Commit the first imported bindings so removing Flightview
                 // later cannot silently change this pilot's targeting buttons.
@@ -46,11 +48,12 @@ namespace AceTargeting
                 previouslyEnabled=true;
                 // Keep the menu live even when using the stock selector.
                 menu=new Harmony(Id+".options");
+                MenuGuard.Install(menu);
                 menu.Patch(AccessTools.Method(typeof(SettingsMenu),"Start"),
                     postfix:new HarmonyMethod(typeof(TargetMenu),"AddTab"));
                 try{FlightviewLink.Connect();}
                 catch(Exception error){Logger.LogWarning("Using native HUD controls. "+error.Message);}
-                Logger.LogInfo("AceTargeting 0.4.6 ready.");
+                Logger.LogInfo("AceTargeting 0.5.5 ready.");
             }catch(Exception error){
                 OnDisable();
                 Logger.LogError("Could not enable AceTargeting. Nuclear Option retains selection. "+error);
@@ -62,11 +65,34 @@ namespace AceTargeting
             if(Options==null)throw new InvalidOperationException("AceTargeting is inactive.");
             if(!choices.Enabled)Detach();
             else if(ArcadeTargeting.Current==null)Attach(choices,true);
-            else ArcadeTargeting.Current.Choices=choices;
+            else ArcadeTargeting.Current.ApplyChoices(choices);
         }
+        // Optional companions receive only an accepted, deliberate change.
+        // Native taps and map clicks continue through the game's own hooks.
+        private event Action<Aircraft,Unit> picked;
+        public Action SubscribeTargetPicksV1(Action<Aircraft,Unit> listener)
+        {
+            if(listener==null)throw new ArgumentNullException("listener");
+            picked+=listener;
+            return delegate { picked-=listener; };
+        }
+
+        private void NotifyPick(Aircraft plane,Unit contact)
+        {
+            var observers=picked;
+            if(observers==null)return;
+            foreach(Action<Aircraft,Unit> listener in observers.GetInvocationList()){
+                try{listener(plane,contact);}
+                catch(Exception error){
+                    picked-=listener;
+                    Logger.LogWarning("Disconnected target preview. "+error.Message);
+                }
+            }
+        }
+
         private void Attach(TargetChoices choices,bool inFlight)
         {
-            var next=new ArcadeTargeting{Enabled=true,Choices=choices};
+            var next=new ArcadeTargeting{Enabled=true,Choices=choices,PilotPicked=NotifyPick};
             if(inFlight)next.PreserveNativeQueue();
             var harmony=new Harmony(Id);
             try{
@@ -91,33 +117,22 @@ namespace AceTargeting
         private void OnApplicationFocus(bool value)
         {
             focused=value;
-            if(!value)ReadButtons(false);
-        }
-        internal static int ReadButtons(bool active)
-        {
-            if(Shortcuts==null)return 0;
-            Shortcuts.Sample(active,Time.frameCount);
-            return (Shortcuts.Pressed(Command.Select)?1:0) | (Shortcuts.Pressed(Command.Multi)?2:0);
+            if(!value && Shortcuts!=null)Shortcuts.Sample(false,Time.frameCount);
         }
         private void Update()
         {
-            // A linked HUD samples both shortcuts in its normal input pass.
-            // A standalone selector needs no camera hooks or Flightview types.
-            if(FlightviewLink.DrivesInput && FlightviewLink.HasControls)return;
+            // TargetMenu observes the game's settings root even when Flightview
+            // embeds our controls. Rendering and camera state never drive input.
             var mode=ArcadeTargeting.Current;
             bool available=mode!=null && !TargetMenu.Active;
-            if(available && !FlightviewLink.DrivesInput)mode.Tick();
-            bool active=available && focused && !BootHandler.IsBooting && GameManager.flightControlsEnabled &&
-                !DynamicMap.mapMaximized && Time.timeScale>0 && !(CameraControlUI.i && CameraControlUI.i.isOpen);
-            int press=ReadButtons(active);
-            if(!active)return;
-            var input=GameManager.playerInput;
+            if(available)mode.Tick();
             var view=CameraStateManager.i;
-            if(!view || !view.followingUnit || !GameManager.IsLocalAircraft(view.followingUnit))return;
-            if((press & 1)!=0 && !mode.NativeMapActive && (input==null || (!input.GetButton("Select") &&
-                !input.GetButtonUp("Select"))))FlightviewLink.Tap(mode);
-            if((!FlightviewLink.DrivesInput && input!=null && input.GetButtonTimedPressDown("Next Weapon",PlayerSettings.pressDelay)) ||
-                ((press & 2)!=0 && (input==null || !input.GetButton("Next Weapon"))))mode.ToggleMulti();
+            bool active=available && focused && !BootHandler.IsBooting && GameManager.flightControlsEnabled &&
+                !DynamicMap.mapMaximized && Time.timeScale>0 && !(CameraControlUI.i && CameraControlUI.i.isOpen) &&
+                view && view.followingUnit && !view.followingUnit.disabled && GameManager.IsLocalAircraft(view.followingUnit);
+            if(Shortcuts==null)return;
+            Shortcuts.Sample(active,Time.frameCount);
+            if(active)mode.Dispatch(Shortcuts);
         }
 
         private void OnDisable()
