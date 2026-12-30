@@ -7,13 +7,13 @@ using UnityEngine;
 [assembly: AssemblyTitle("AceTargeting")]
 [assembly: AssemblyProduct("AceTargeting")]
 [assembly: AssemblyDescription("Multi-lock for supported Nuclear Option missiles")]
-[assembly: AssemblyVersion("0.5.5.0")]
-[assembly: AssemblyFileVersion("0.5.5.0")]
-[assembly: AssemblyInformationalVersion("0.5.5")]
+[assembly: AssemblyVersion("0.5.6.0")]
+[assembly: AssemblyFileVersion("0.5.6.0")]
+[assembly: AssemblyInformationalVersion("0.5.6")]
 
 namespace AceTargeting
 {
-    [BepInPlugin(Id,"AceTargeting","0.5.5")]
+    [BepInPlugin(Id,"AceTargeting","0.5.6")]
     [BepInDependency("local.flightview",BepInDependency.DependencyFlags.SoftDependency)]
     [BepInIncompatibility("local.flightview.targeting")]
     public sealed class TargetingPlugin : BaseUnityPlugin
@@ -53,7 +53,7 @@ namespace AceTargeting
                     postfix:new HarmonyMethod(typeof(TargetMenu),"AddTab"));
                 try{FlightviewLink.Connect();}
                 catch(Exception error){Logger.LogWarning("Using native HUD controls. "+error.Message);}
-                Logger.LogInfo("AceTargeting 0.5.5 ready.");
+                Logger.LogInfo("AceTargeting 0.5.6 ready.");
             }catch(Exception error){
                 OnDisable();
                 Logger.LogError("Could not enable AceTargeting. Nuclear Option retains selection. "+error);

@@ -44,7 +44,7 @@ namespace AceTargeting
             var view = CameraStateManager.i;
             if (manuallyRemoved.Contains(c.Unit) || !(c.Distance <= CalculateRange(c.Unit, c.Position, c.Distance))) return false;
             if (!CompletedMultiLock(c.Unit) && (!view || !view.mainCamera ||
-                !MapContacts.OnScreen(view.mainCamera, c.Position))) return false;
+                !OnScreen(view.mainCamera, c.Position))) return false;
             Assign(c);
             return true;
         }

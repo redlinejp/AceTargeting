@@ -1,8 +1,8 @@
-# AceTargeting 0.5.5
+# AceTargeting 0.5.6
 
 **[Download AceTargeting ZIP](https://github.com/redlinejp/AceTargeting/releases/latest/download/AceTargeting.zip)** · [All releases](https://github.com/redlinejp/AceTargeting/releases) · [Build from source](BUILD.md)
 
-AceTargeting adds multi-lock to the **AAM-29**, **AGM-48** and **ATP-1**. A tap of Select can mark several targets. Press Fire to launch at the ready targets in a single salvo. It works with the stock HUD or with Flightview 0.5.6.
+AceTargeting adds multi-lock to the **AAM-29**, **AGM-48** and **ATP-1**. A tap of Select can mark several targets. Press Fire to launch at the ready targets in a single salvo. It works with the stock HUD or with Flightview 0.5.7.
 
 Nuclear Option controls single lock and every other weapon, including AGRs, bombs, guns and turrets. The game supplies all reticles, detection, weapon release, guidance and ammunition. Flightview and TracerCam are optional.
 
@@ -30,8 +30,8 @@ Bind the same action to a keyboard, an Xbox shoulder button and a joystick butto
 2. If this is the first mod, install [BepInEx 5 for Windows x64 Mono](https://github.com/BepInEx/BepInEx/releases) beside `NuclearOption.exe`. This build targets Nuclear Option 0.35.4 and BepInEx 5.4.23.6.
 3. If you used the earlier **FlightviewTargeting** companion, move that folder outside the game. Check both `BepInEx/plugins` and `BepInEx/disabledPlugins`. Keep any existing configuration and controller bindings. Only one targeting plugin can be active.
 4. Copy the **AceTargeting** folder into `BepInEx/plugins`. The installed file is `BepInEx/plugins/AceTargeting/AceTargeting.dll`.
-5. For the optional Flightview HUD and shared settings, use **Flightview 0.5.6** alongside AceTargeting. Older all-in-one Flightview builds must be replaced or removed first. If you use Nuclear Option Mod Manager, enable AceTargeting and update any saved mod packs containing the earlier companion.
-6. In **Options → AceTargeting** (or **Options → Flightview → Targeting → Multi-lock missiles** with the HUD installed), choose your settings and **Save all changes**. If the page is missing, check `BepInEx/LogOutput.log` for `AceTargeting 0.5.5 ready` and messages about the old plugin.
+5. For the optional Flightview HUD and shared settings, use **Flightview 0.5.7** alongside AceTargeting. Older all-in-one Flightview builds must be replaced or removed first. If you use Nuclear Option Mod Manager, enable AceTargeting and update any saved mod packs containing the earlier companion.
+6. In **Options → AceTargeting** (or **Options → Flightview → Targeting → Multi-lock missiles** with the HUD installed), choose your settings and **Save all changes**. If the page is missing, check `BepInEx/LogOutput.log` for `AceTargeting 0.5.6 ready` and messages about the old plugin.
 
 ### Steam Deck
 
@@ -41,11 +41,11 @@ Use the same package with the Windows game under Proton and x64 BepInEx 5. Follo
 WINEDLLOVERRIDES="winhttp.dll=n,b" %command%
 ```
 
-Keep existing game arguments after `%command%`. After the first run, close the game and check that `HideManagerGameObject = true` under `[Chainloader]` in `BepInEx/config/BepInEx.cfg`. Preserve directory capitalization. This release has offline checks only. Gameplay on Steam Deck remains unverified.
+Keep existing game arguments after `%command%`. After the first run, close the game and check that `HideManagerGameObject = true` under `[Chainloader]` in `BepInEx/config/BepInEx.cfg`. Preserve directory capitalization. Gameplay on Steam Deck remains unverified.
 
 ## Rebind buttons
 
-Open **Options → AceTargeting → Controls**. With Flightview 0.5.6 installed, use **Options → Flightview → Controls → AceTargeting**. Either route saves to AceTargeting. Enabling or removing the HUD keeps these settings.
+Open **Options → AceTargeting → Controls**. With Flightview 0.5.7 installed, use **Options → Flightview → Controls → AceTargeting**. Either route saves to AceTargeting. Enabling or removing the HUD keeps these settings.
 
 **Select next target** defaults to **Left Ctrl + F9**. It sends a normal Select tap when you use a weapon outside multi-lock. **Toggle multi-lock** starts unbound. Set it for a one-press alternative to holding **Next Weapon** with a supported missile selected. These shortcuts work with or without Flightview. Existing bindings take priority when upgrading.
 
@@ -65,6 +65,10 @@ Open **Options → AceTargeting → Targeting** or **Options → Flightview → 
 2. In flight, select an AAM-29, AGM-48 or ATP-1. Hold **Next Weapon** to switch between modes on the current aircraft.
 3. Tap **Select**. The first pick favors the eligible enemy nearest the center of your view. Spare missiles can acquire other targets in view and in range. A selected enemy can still be waiting for a lock.
 4. Press **Fire** to send the ready group to Nuclear Option for release. Actual launches depend on the missiles and the game’s firing checks.
+
+AceTargeting checks the aircraft’s sensor contacts even when map icons are hidden. The game’s target filters still apply. Check the firing hint before releasing. If no targets are ready, the game can still launch a missile straight ahead.
+
+**Only one target?** Check that multi-lock is active on your current aircraft and that you have several missiles loaded. Clear any selection from the tactical map. Keep several detected enemies in view and in range, then tap **Select** once. The AGM-48 has a 1 km minimum range in Nuclear Option 0.35.4.
 
 Switching to **Single lock** returns targeting to Nuclear Option. It keeps the primary target and any earlier manual selections. A normal weapon change leaves the game’s target list in place. Selections made on the tactical map take priority until cleared.
 

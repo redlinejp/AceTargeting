@@ -13,7 +13,6 @@ namespace AceTargeting
             internal bool InArc, InRange, InEnvelope, Armed, PreferredSurface;
             internal GroundThreat Threat;
             internal bool RearSelection;
-            internal UnitMapIcon Marker;
             internal TrackingInfo Track;
             internal Vector3 Position;
         }
@@ -97,14 +96,8 @@ namespace AceTargeting
             return range;
         }
 
-        private void AddTracked(UnitMapIcon marker, Transform basis, Profile rules)
-        {
-            var track = MapContacts.Track(marker);
-            AddCandidate(marker.unit, MapContacts.Position(marker, track), basis, rules, marker, track);
-        }
-
         private void AddCandidate(Unit unit, Vector3 position, Transform basis, Profile rules,
-            UnitMapIcon marker = null, TrackingInfo track = null)
+            TrackingInfo track = null)
         {
             var delta = position - basis.position;
             float distance = delta.magnitude, angle = Vector3.Angle(basis.forward, delta);
@@ -117,7 +110,7 @@ namespace AceTargeting
                 inRange = distance >= limits.minRange && distance <= limits.maxRange;
             }
             bool inArc = angle <= station.WeaponInfo.targetRequirements.minAlignment;
-            candidates.Add(new Candidate { Unit = unit, Marker = marker, Track = track, Distance = distance, Angle = angle, Position = position, InRange = inRange,
+            candidates.Add(new Candidate { Unit = unit, Track = track, Distance = distance, Angle = angle, Position = position, InRange = inRange,
                 PreferredSurface = rules == Profile.Strike && !(unit is Missile) && !IsAirborneAircraft(unit),
                 InArc = inArc, Threat = rules == Profile.Strike && inRange ? ThreatToPlayer(unit, owner, distance) : GroundThreat.None,
                 Armed = unit is Missile || IsArmed(unit), InEnvelope = inRange && (inArc || (rules == Profile.Strike && flightPrimary == unit)) });
@@ -128,26 +121,25 @@ namespace AceTargeting
             candidates.Clear();
             if (Time.time >= nextRangeUpdate) { rangeEstimates.Clear(); nextRangeUpdate = Time.time + 1f; }
             var hq = plane.NetworkHQ;
-            var map = DynamicMap.i;
-            if (!hq || !map || map.mapIcons == null) return;
-            foreach (var icon in map.mapIcons)
+            if (!hq || hq.trackingDatabase == null) return;
+            // Use the same sensor records as CombatHUD. Map artwork can be hidden,
+            // replaced or awaiting its first update independently of these tracks.
+            foreach (var track in hq.trackingDatabase.Values)
             {
-                var marker = icon as UnitMapIcon;
-                if (!MapContacts.Visible(marker)) continue;
-                var unit = marker.unit;
-                var faction = MapContacts.Faction(unit);
-                if (!faction || faction == hq) continue;
+                Unit unit;
+                if (track == null || !track.TryGetUnit(out unit) || !unit || unit.disabled || unit == plane) continue;
+                var faction = Faction(unit);
+                if (!faction || faction == hq || Excluded(unit)) continue;
                 var round = unit as Missile;
                 if (round && !round.GetComponentInChildren<OpticalSeekerCruiseMissile>(true)) continue;
-                // A visible map contact can exist without an active legacy HUD marker.
                 if (rules == Profile.Air && !round && !IsAirborneAircraft(unit)) continue;
-                AddTracked(marker, plane.transform, rules);
+                AddCandidate(unit, track.GetPosition().ToLocalPosition(), plane.transform, rules, track);
             }
             if (rules == Profile.Strike) ScanBuildings(plane, rules, select);
             candidates.Sort(Rank);
         }
 
-        // Buildings may be visible from the cockpit before the game's map supplies a unit icon.
+        // Buildings can be visible from the cockpit before they have a sensor record.
         // Only a Select gesture surveys the scene. Between taps only maintain chosen buildings.
         private void ScanBuildings(Aircraft plane, Profile rules, bool select)
         {
@@ -162,18 +154,16 @@ namespace AceTargeting
                     if (!building || building.disabled || !building.gameObject.activeInHierarchy || sightedBuildings.Contains(building)) continue;
                     var side = BuildingOwner(building);
                     if (!side || side == plane.NetworkHQ || building.persistentID == PersistentID.None) continue;
-                    UnitMapIcon icon;
-                    if (MapContacts.TryGet(building, out icon)) continue;
+                    if (plane.NetworkHQ.trackingDatabase.ContainsKey(building.persistentID) || Excluded(building)) continue;
                     Vector3 point = BuildingPoint(building);
-                    if (camera.WorldToScreenPoint(point).z > camera.farClipPlane || !MapContacts.OnScreen(camera, point) || !ClearSight(plane, building, camera.transform.position, point)) continue;
+                    if (camera.WorldToScreenPoint(point).z > camera.farClipPlane || !OnScreen(camera, point) || !ClearSight(plane, building, camera.transform.position, point)) continue;
                     sightedBuildings.Add(building);
                 }
             }
             foreach (var building in sightedBuildings)
             {
                 if (!building || building.disabled || !BuildingOwner(building) || BuildingOwner(building) == plane.NetworkHQ) continue;
-                UnitMapIcon icon;
-                if (!MapContacts.TryGet(building, out icon))
+                if (!plane.NetworkHQ.trackingDatabase.ContainsKey(building.persistentID) && !Excluded(building))
                     AddCandidate(building, BuildingPoint(building), plane.transform, rules);
             }
         }

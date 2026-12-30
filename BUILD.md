@@ -1,4 +1,4 @@
-# Building AceTargeting 0.5.5
+# Building AceTargeting 0.5.6
 
 Use a Windows x64 installation of Nuclear Option 0.35.4 with BepInEx 5.4.23.6 for Mono. The build uses Windows PowerShell 5.1 or PowerShell 7 and the 64-bit .NET Framework C# compiler. No other mod is required.
 
@@ -25,4 +25,4 @@ With the game closed, follow the [installation instructions](README.md) using th
 
 [OptionsPage](src/OptionsPage.cs) uses [SelectionRound](src/SelectionRound.cs) on sample contacts. The flight code supplies live candidates to the same ranking logic.
 
-[ContactScan](src/ContactScan.cs) builds candidates. [LockAssignments](src/LockAssignments.cs) assigns multi-lock missiles, [TargetQueue](src/TargetQueue.cs) owns saved selections and [WeaponReadiness](src/WeaponReadiness.cs) supplies firing state. [TargetHooks](src/TargetHooks.cs) connects them to the game. The optional camera preview subscribes to accepted pilot picks through `SubscribeTargetPicksV1`.
+[ContactScan](src/ContactScan.cs) reads the aircraft’s sensor tracks and the game’s target filters. Map icons can disappear without removing those tracks. [LockAssignments](src/LockAssignments.cs) assigns multi-lock missiles, [TargetQueue](src/TargetQueue.cs) owns saved selections and [WeaponReadiness](src/WeaponReadiness.cs) supplies firing state. [TargetHooks](src/TargetHooks.cs) connects them to the game. The optional camera preview subscribes to accepted pilot picks through `SubscribeTargetPicksV1`.

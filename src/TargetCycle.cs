@@ -43,10 +43,14 @@ namespace AceTargeting
                 var c = candidates[i];
                 if (!c.Unit || c.Unit.disabled) continue;
                 // Reproject moving contacts between scans against the pose used by the HUD.
-                if (preview && !ReferenceEquals(c.Marker, null))
+                if (preview && c.Track != null)
                 {
-                    if (!MapContacts.Visible(c.Marker) || c.Marker.unit != c.Unit) continue;
-                    c.Position = MapContacts.Position(c.Marker, c.Track);
+                    TrackingInfo currentTrack;
+                    var hq = plane.NetworkHQ;
+                    if (!hq || hq.trackingDatabase == null ||
+                        !hq.trackingDatabase.TryGetValue(c.Unit.persistentID, out currentTrack) ||
+                        currentTrack != c.Track || Excluded(c.Unit)) continue;
+                    c.Position = c.Track.GetPosition().ToLocalPosition();
                 }
                 var screen = camera.WorldToScreenPoint(c.Position);
                 var point = new Vector2(screen.x, screen.y);
@@ -65,7 +69,7 @@ namespace AceTargeting
                     // the viewport. Only observed contacts may enter through here.
                     bool behind = rear && IsAirborneAircraft(c.Unit);
                     if (!targeting && !behind && !aligned) continue;
-                    if (!c.Marker) continue;
+                    if (c.Track == null) continue;
                 }
                 var item = new TapOption {
                     Index = i, Unit = c.Unit, StableId = c.Unit.GetInstanceID(), Distance = distance,
